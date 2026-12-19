@@ -408,7 +408,7 @@ private fun UpNextRow(row: UpNextUi, thumbnails: ThumbnailLoader, ink: Ink, modi
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = video.title.ifBlank { video.videoId },
-                        color = if (selected) ink.onSurface else ink.onSurfaceMuted,
+                        color = if (selected) ink.onFocus else ink.onSurfaceMuted,
                         style = Fonts.Meta,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -471,7 +471,7 @@ private fun SettingsPanel(
             val selected = line == panel.line
             Text(
                 text = text,
-                color = if (selected) ink.onSurface else ink.onSurfaceMuted,
+                color = if (selected) ink.onFocus else ink.onSurfaceMuted,
                 style = Fonts.Meta,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
