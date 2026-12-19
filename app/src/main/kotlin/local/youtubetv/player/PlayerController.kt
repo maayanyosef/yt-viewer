@@ -10,6 +10,8 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * The WebView, and the only thing in the app that talks to it.
@@ -122,6 +124,18 @@ class PlayerController(
             }
         }
         addJavascriptInterface(Bridge(), PlayerHtml.BRIDGE)
+
+        // YouTube's player writes `yt-player-performance-cap` to its own localStorage when it
+        // sees frames dropped, and from then on holds every video under that cap, with no
+        // expiry the household can reach. On the Mi TV it held every video at `medium`
+        // (360p) for three weeks. Deleting it before every load put the same video on
+        // `hd1080` at once. Measured from the app's log, 2026-12-19. The player frame is
+        // youtube.com, so only a document-start script reaches its storage.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(this, YOUTUBE_FRAME_SCRIPT, YOUTUBE_FRAME_ORIGINS)
+        } else {
+            log("This WebView cannot run a document-start script, so YouTube's performance cap stays.")
+        }
 
         log("Player page built with video quality ${quality.label}, player size ${cappedSize ?: "full screen"}.")
 
@@ -251,6 +265,9 @@ class PlayerController(
 
     fun seekBy(deltaSeconds: Int) = js("ytSeekBy($deltaSeconds);")
 
+    /** The speed, at once. One of `PlaybackSettings.RATES`. */
+    fun setRate(rate: Float) = js("ytSetRate($rate);")
+
     private fun js(code: String) {
         view.post { view.evaluateJavascript(code, null) }
     }
@@ -270,3 +287,19 @@ class PlayerController(
         }
     }
 }
+
+/** The frames the script runs in: YouTube's player, and nothing else. */
+private val YOUTUBE_FRAME_ORIGINS = setOf("https://www.youtube.com", "https://www.youtube-nocookie.com")
+
+/**
+ * Runs in the player frame before YouTube's own code. It deletes the performance cap and says
+ * so in the log, through the console, which the WebView hands to `onConsoleMessage`.
+ */
+private val YOUTUBE_FRAME_SCRIPT = """
+try {
+  if (window.top !== window && localStorage.getItem('yt-player-performance-cap') !== null) {
+    localStorage.removeItem('yt-player-performance-cap');
+    console.log("YouTube's performance cap was removed.");
+  }
+} catch (e) {}
+""".trimIndent()

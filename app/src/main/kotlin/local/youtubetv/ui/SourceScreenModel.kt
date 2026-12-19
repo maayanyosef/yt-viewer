@@ -174,7 +174,7 @@ sealed interface SourceScreenState {
  * [log] is where a real build passes `Log.i`.
  */
 class SourceScreenModel(
-    private val sourceId: String,
+    val sourceId: String,
     private val store: SourceStore,
     private val walk: SourceWalk,
     private val watches: WatchLog,
@@ -638,6 +638,16 @@ class SourceScreenModel(
      * The household changed how this Source plays, on the home menu's playback panel. Fork 0.5.
      * The same two writes in the same order as [toggleAutoplayNext].
      */
+    /**
+     * The playback settings on screen and for the next play, at once and without the write.
+     * The player's settings panel calls it before it rebuilds the page with a new picture
+     * cap, and [setPlayback] writes the row straight after.
+     */
+    fun setPlaybackNow(playback: PlaybackSettings) {
+        val current = mutableState.value as? SourceScreenState.Ready ?: return
+        mutableState.value = current.copy(playback = playback)
+    }
+
     suspend fun setPlayback(playback: PlaybackSettings) = marking.withLock {
         store.setPlaybackSettings(sourceId, playback)
         val current = mutableState.value as? SourceScreenState.Ready ?: return@withLock

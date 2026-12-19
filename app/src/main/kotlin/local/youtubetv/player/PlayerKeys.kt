@@ -49,6 +49,16 @@ enum class PlayerAction {
      */
     UP_NEXT,
 
+    /**
+     * Opens the settings panel over the picture. `DPAD_UP`, since 2026-12-19.
+     *
+     * It was [BIG_SEEK_FORWARD] until then. The owner asked for settings in the player, and
+     * `Up` opposite `Down`, which opens the up-next row, is where a household looks for them.
+     * A held `Right` still reaches a minute a jump, which is the way forward over a long
+     * distance.
+     */
+    SETTINGS,
+
     /** `BACK`. Save the position, leave, and focus the video just played. */
     LEAVE,
 
@@ -125,7 +135,7 @@ fun playerAction(keyCode: Int): PlayerAction = when (keyCode) {
     KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
     -> PlayerAction.SEEK_FORWARD
 
-    KeyEvent.KEYCODE_DPAD_UP -> PlayerAction.BIG_SEEK_FORWARD
+    KeyEvent.KEYCODE_DPAD_UP -> PlayerAction.SETTINGS
     KeyEvent.KEYCODE_DPAD_DOWN -> PlayerAction.UP_NEXT
 
     KeyEvent.KEYCODE_CHANNEL_UP,

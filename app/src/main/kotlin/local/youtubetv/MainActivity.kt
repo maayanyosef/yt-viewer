@@ -116,6 +116,7 @@ import local.youtubetv.player.playerAction
 import local.youtubetv.player.playerKeepsKey
 import local.youtubetv.player.resumeFromSeconds
 import local.youtubetv.player.upNextVideos
+import local.youtubetv.player.PlayerSettingsUi
 import local.youtubetv.ui.AddSourceModel
 import local.youtubetv.ui.AddSourceScreen
 import local.youtubetv.ui.ApiKeyScreen
@@ -407,6 +408,9 @@ class MainActivity : ComponentActivity() {
 
     /** The up-next row over the player, or null when it is not up. `Down` opens it. */
     private var upNext by mutableStateOf<UpNextUi?>(null)
+
+    /** The settings panel over the player, or null when it is not up. `Up` opens it. */
+    private var playerSettings by mutableStateOf<PlayerSettingsUi?>(null)
 
     /** The sleep timer the phone set. In memory only: a relaunch is a new evening. */
     private var sleepTimer by mutableStateOf(SleepTimer.OFF)
@@ -1029,6 +1033,8 @@ class MainActivity : ComponentActivity() {
                             notice = playerNotice,
                             endOfSource = endOfSource,
                             upNext = upNext,
+                            settings = playerSettings,
+                            appQuality = videoQuality,
                             thumbnails = thumbnails,
                         )
                         // Ticket 17: the cover comes down when the player says the next
@@ -1618,13 +1624,17 @@ class MainActivity : ComponentActivity() {
         shufflePlay: Boolean = false,
         shuffleAt: Int? = null,
         shufflePending: Boolean = false,
+        startAtSeconds: Int? = null,
     ) {
         val previous = playback
         if (previous != null) finishWrite { previous.session.onLeaving() }
         // A new video is on the page, so the row that chose it, if one did, is done.
         upNext = null
+        playerSettings = null
 
-        val resumeFrom = resumeFromSeconds(model.watchState(video.videoId), playFromStart)
+        // A page rebuilt for a new picture cap goes on from where the old page was. The Watch
+        // log is written every ten seconds, so it would put the video up to ten seconds back.
+        val resumeFrom = startAtSeconds ?: resumeFromSeconds(model.watchState(video.videoId), playFromStart)
         // How this Source plays. Fork 0.5. The picture cap is the Source's own when it has
         // one, else the app's; a video started from the beginning starts past the intro.
         val playbackSettings = model.ready()?.playback ?: PlaybackSettings.DEFAULT
@@ -2100,6 +2110,37 @@ class MainActivity : ComponentActivity() {
      * Through the Source's kept model when there is one, so an open or recently open Source
      * screen agrees with the row; straight to the row otherwise. The next play reads it.
      */
+    /**
+     * The settings panel closed. Whatever changed is written to the Source, and a new picture
+     * cap builds a new page for the video that is playing, from the second it was at.
+     */
+    private fun closePlayerSettings(panel: PlayerSettingsUi) {
+        playerSettings = null
+        val current = playback ?: return
+        val model = current.model
+        val ready = model.ready()
+        if (panel.playback != panel.openedWith) {
+            Log.i(LOG_TAG, "Player settings: playback of ${model.sourceId} is now ${panel.playback}.")
+            lifecycleScope.launch(Dispatchers.IO) { model.setPlayback(panel.playback) }
+        }
+        val autoplayWas = ready?.autoplayNext ?: StoredSource.AUTOPLAY_NEXT_DEFAULT
+        if (panel.autoplayNext != autoplayWas) {
+            lifecycleScope.launch(Dispatchers.IO) { model.toggleAutoplayNext() }
+        }
+        if (panel.pictureChanged) {
+            val at = current.session.state.value.positionSeconds
+            Log.i(LOG_TAG, "Player settings: the picture changed, so the page is built again at $at s.")
+            // The old page goes, and `show` builds a new one with the Source's new cap. The
+            // playback settings are read from the model, so the new cap is put there first.
+            if (panel.playback.qualityName != ready?.playback?.qualityName) {
+                model.setPlaybackNow(panel.playback)
+            }
+            current.controller.destroy()
+            controller = null
+            show(current.video, playFromStart = false, pauseOnStart = false, model = model, startAtSeconds = at)
+        }
+    }
+
     private fun setSourcePlayback(sourceId: String, playback: PlaybackSettings) {
         val model = sourceModels[sourceId]
         lifecycleScope.launch(Dispatchers.IO) {
@@ -2315,6 +2356,28 @@ class MainActivity : ComponentActivity() {
         // The up-next row owns the remote while it is up. `Left` and `Right` move along it,
         // `OK` plays, and `BACK`, `Down` and `Up` close it. Every other key is kept, so a
         // press meant for the row cannot seek the video behind it.
+        // The settings panel owns the remote while it is up, exactly as the up-next row does.
+        playerSettings?.let { panel ->
+            when (command.action) {
+                PlayerAction.SETTINGS -> playerSettings = panel.moved(down = false)
+                PlayerAction.UP_NEXT -> playerSettings = panel.moved(down = true)
+                PlayerAction.SEEK_BACK, PlayerAction.SEEK_FORWARD -> {
+                    val changed = panel.changed(right = command.action == PlayerAction.SEEK_FORWARD)
+                    playerSettings = changed
+                    // Speed is heard at once. Everything else waits for the panel to close.
+                    if (changed.playback.rate != panel.playback.rate) {
+                        current.controller.setRate(changed.playback.rate)
+                    }
+                }
+                PlayerAction.TOGGLE_PLAY, PlayerAction.PLAY, PlayerAction.LEAVE -> {
+                    if (command.action == PlayerAction.LEAVE) lastBackAtMillis = SystemClock.elapsedRealtime()
+                    closePlayerSettings(panel)
+                }
+                else -> Unit
+            }
+            return true
+        }
+
         upNext?.let { row ->
             if (command.action == PlayerAction.NONE) return super.dispatchKeyEvent(event)
             when (command.action) {
@@ -2386,6 +2449,14 @@ class MainActivity : ComponentActivity() {
             // The row is built from the Source screen's own list, which is already in the
             // Source's Direction. Not during a countdown: the cover is over the picture then,
             // and the rocker already walks the Source behind it.
+            PlayerAction.SETTINGS -> if (!counting) {
+                val ready = current.model.ready()
+                Log.i(LOG_TAG, "Player settings opened on ${current.video.videoId}.")
+                playerSettings = PlayerSettingsUi.open(
+                    playback = ready?.playback ?: PlaybackSettings.DEFAULT,
+                    autoplayNext = ready?.autoplayNext ?: StoredSource.AUTOPLAY_NEXT_DEFAULT,
+                )
+            }
             PlayerAction.UP_NEXT -> if (!counting) {
                 val videos = upNextVideos(current.model.ready()?.videos.orEmpty(), current.video.videoId)
                 if (videos.isEmpty()) {

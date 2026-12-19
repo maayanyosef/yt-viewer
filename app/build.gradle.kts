@@ -126,8 +126,8 @@ android {
             // nothing on the device.
             version = release(36)
         }
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 8
+        versionName = "0.8"
 
         // The instrumentation tests of `app/src/androidTest`. See `emulatorTest` below for the
         // task that runs them, and `docs/agents/testing.md` for what belongs in that source set.
@@ -368,6 +368,7 @@ dependencies {
     // Draws the key screen's QR code. Build ticket 64. Encoding a QR code by hand is Reed-Solomon
     // and eight masks, and this is a small pure Java library with nothing under it.
     implementation(libs.qrcodegen)
+    implementation(libs.androidx.webkit)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

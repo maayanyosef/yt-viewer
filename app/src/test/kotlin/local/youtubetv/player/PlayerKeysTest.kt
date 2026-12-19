@@ -54,7 +54,7 @@ class PlayerKeysTest {
         // 19 and 20. Up kept the five minute jump the owner chose on 2026-09-20. Down became
         // the up-next row on 2026-10-21, because it was the key everybody pressed looking for
         // more videos.
-        assertEquals(PlayerAction.BIG_SEEK_FORWARD, playerAction(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals(PlayerAction.SETTINGS, playerAction(KeyEvent.KEYCODE_DPAD_UP))
         assertEquals(PlayerAction.UP_NEXT, playerAction(KeyEvent.KEYCODE_DPAD_DOWN))
         assertEquals(300, BIG_SEEK_STEP_SECONDS)
         assertTrue(playerKeepsKey(KeyEvent.KEYCODE_DPAD_UP))

@@ -18,6 +18,9 @@ orgJson = "20260814"
 # The QR code on the key screen. Build ticket 64. Looked up on Maven Central 2026-10-17:
 # 1.8.0 is the newest release. One pure Java class set, MIT licence, no dependencies of its own.
 qrcodegen = "1.8.0"
+# Document-start scripts in the YouTube player frame. Looked up on dl.google.com 2026-12-19:
+# 1.18.0 is the newest stable.
+webkit = "1.18.0"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -32,6 +35,7 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 qrcodegen = { group = "io.nayuki", name = "qrcodegen", version.ref = "qrcodegen" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
 

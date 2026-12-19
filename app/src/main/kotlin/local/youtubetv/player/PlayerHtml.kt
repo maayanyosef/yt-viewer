@@ -265,6 +265,12 @@ var pendingPause = false;
 // player builds a new video module per load and a rate asked for too early does not stick.
 var currentRate = 1;
 
+// The speed, changed from the settings panel while the video plays.
+function ytSetRate(rate) {
+  currentRate = rate || 1;
+  safe(function () { player.setPlaybackRate(currentRate); });
+}
+
 function ytLoad(videoId, startSeconds, durationSeconds, gen, pauseOnStart, rate) {
   if (!player) { return; }
   contentDuration = durationSeconds || 0;

@@ -111,6 +111,8 @@ fun PlayerScreen(
     notice: PlayerNotice? = null,
     endOfSource: Boolean = false,
     upNext: UpNextUi? = null,
+    settings: PlayerSettingsUi? = null,
+    appQuality: VideoQuality = VideoQuality.AUTO,
     thumbnails: ThumbnailLoader = NoThumbnails,
     modifier: Modifier = Modifier,
 ) {
@@ -186,7 +188,7 @@ fun PlayerScreen(
         // the household is looking at and the video behind it is not on screen. The up-next
         // row takes the transport's place while it is up: both sit on the bottom edge.
         AnimatedVisibility(
-            visible = transportVisible && state.errorReason == null && !wallIsCovered && upNext == null,
+            visible = transportVisible && state.errorReason == null && !wallIsCovered && upNext == null && settings == null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomStart),
@@ -197,6 +199,16 @@ fun PlayerScreen(
                 durationSeconds = state.durationSeconds,
                 playing = state.playing,
                 ink = ink,
+            )
+        }
+
+        if (settings != null && state.errorReason == null && !wallIsCovered) {
+            SettingsPanel(
+                panel = settings,
+                appQuality = appQuality,
+                youtubeQuality = state.quality,
+                ink = ink,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 48.dp),
             )
         }
 
@@ -428,6 +440,58 @@ private fun UpNextPicture(video: StoredVideo, thumbnails: ThumbnailLoader, ink: 
                 modifier = Modifier.fillMaxSize(),
             )
         }
+    }
+}
+
+/**
+ * The settings panel, over the right side of the picture so the video stays in view.
+ *
+ * It draws and nothing more. Every key is the Activity's. The highlighted line carries the
+ * same accent border a card does.
+ */
+@Composable
+private fun SettingsPanel(
+    panel: PlayerSettingsUi,
+    appQuality: VideoQuality,
+    youtubeQuality: String,
+    ink: Ink,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .width(620.dp)
+            .background(ink.badgeScrim, RoundedCornerShape(14.dp))
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+    ) {
+        Text(text = PLAYER_SETTINGS_TITLE, color = ink.onSurface, style = Fonts.FocusedTitle, maxLines = 1)
+        Spacer(Modifier.height(4.dp))
+        Text(text = shownQualityLine(youtubeQuality), color = ink.onSurfaceMuted, style = Fonts.Meta, maxLines = 1)
+        Spacer(Modifier.height(12.dp))
+        playerSettingsLines(panel, appQuality).forEach { (line, text) ->
+            val selected = line == panel.line
+            Text(
+                text = text,
+                color = if (selected) ink.onSurface else ink.onSurfaceMuted,
+                style = Fonts.Meta,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        color = if (selected) ink.focusFill else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .border(
+                        width = 3.dp,
+                        color = if (selected) ink.accent else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(text = PLAYER_SETTINGS_HINT, color = ink.onSurfaceFaint, style = Fonts.Meta, maxLines = 2)
     }
 }
 
